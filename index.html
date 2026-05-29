@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Suunto 风格户外运动仪表盘</title>
+    <style>
+      :root {
+        --bg-0: #070b0c;
+        --bg-1: #10181b;
+        --bg-2: #182328;
+        --card: rgba(24, 35, 40, 0.78);
+        --line: rgba(255, 255, 255, 0.12);
+        --text: #d5dfe2;
+        --text-muted: #a4b5bb;
+        --accent: #f26a2c;
+        --recovery: #57d4a6;
+        --ready: #70d7ff;
+        --overload: #ff6f61;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "DIN Alternate", "Avenir Next", "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 15% 10%, rgba(255, 255, 255, 0.08), transparent 34%),
+          radial-gradient(circle at 82% 26%, rgba(242, 106, 44, 0.1), transparent 35%),
+          linear-gradient(160deg, var(--bg-0), var(--bg-1) 45%, var(--bg-2));
+        min-height: 100vh;
+      }
+
+      .wrap {
+        width: min(1200px, 100%);
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .chip {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(16, 24, 27, 0.72);
+        color: var(--text-muted);
+        padding: 8px 14px;
+        font-size: 13px;
+      }
+
+      .hero,
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: var(--card);
+        box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .hero {
+        margin-top: 14px;
+        padding: 24px;
+      }
+
+      .hero h1 {
+        margin: 8px 0 10px;
+        font-size: clamp(28px, 4vw, 42px);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0;
+        margin-bottom: 10px;
+      }
+
+      .brand-logo {
+        height: 24px;
+        width: auto;
+        display: block;
+        opacity: 0.94;
+        filter: brightness(1.08);
+      }
+
+      .sub {
+        color: var(--text-muted);
+        margin: 0;
+      }
+
+      .status-badge {
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        border: 1px solid currentColor;
+      }
+
+      .grid-2 {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .photo-layer::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(120deg, rgba(6, 10, 12, 0.82), rgba(13, 24, 29, 0.68)),
+          var(--photo-url);
+        background-size: cover;
+        background-position: center;
+        opacity: 0.42;
+        pointer-events: none;
+      }
+
+      .photo-layer > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .panel h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+
+      .panel .hint {
+        margin: 6px 0 14px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(16, 24, 27, 0.72);
+        padding: 12px;
+      }
+
+      .metric .k {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+      }
+
+      .metric .v {
+        margin-top: 6px;
+        font-size: 24px;
+        font-weight: 700;
+      }
+
+      .metric-trend {
+        margin-top: 8px;
+      }
+
+      .metric-trend .spark {
+        height: 42px;
+      }
+
+      .metric-trend .spark-labels {
+        font-size: 9px;
+        margin-top: 2px;
+      }
+
+      .decision-grid,
+      .phys-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .box {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(16, 24, 27, 0.62);
+        padding: 12px;
+      }
+
+      .bars {
+        display: grid;
+        gap: 8px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: 34px 1fr 36px;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+      }
+
+      .bar-track {
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #ff824a, var(--accent));
+      }
+
+      .trend {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+        align-items: end;
+        height: 160px;
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 2px 0 10px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+      }
+
+      .trend-item {
+        text-align: center;
+      }
+
+      .col-wrap {
+        height: 120px;
+        display: flex;
+        align-items: end;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .col {
+        width: 10px;
+        border-radius: 8px 8px 0 0;
+      }
+
+      .col.hr {
+        background: var(--ready);
+      }
+
+      .col.hrv {
+        background: var(--recovery);
+      }
+
+      .tasks {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .task {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: rgba(16, 24, 27, 0.66);
+        padding: 12px;
+        color: var(--text);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .task::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(140deg, rgba(7, 11, 12, 0.8), rgba(16, 24, 27, 0.5)),
+          var(--task-photo, none);
+        background-size: cover;
+        background-position: center;
+        opacity: 0.5;
+      }
+
+      .task > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .impact {
+        margin-top: 10px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(8, 13, 16, 0.45);
+        padding: 10px;
+      }
+
+      .impact-title {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .impact-body {
+        margin-top: 7px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--text);
+      }
+
+      .spark {
+        width: 100%;
+        height: 58px;
+        display: block;
+      }
+
+      .spark-axis {
+        stroke: rgba(255, 255, 255, 0.16);
+        stroke-width: 1;
+      }
+
+      .spark-labels {
+        margin-top: 4px;
+        font-size: 10px;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      @media (min-width: 900px) {
+        .wrap {
+          padding: 30px 24px 50px;
+        }
+        .grid-2 {
+          grid-template-columns: 1fr 1fr;
+        }
+        .metrics {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .decision-grid,
+        .phys-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .tasks {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="row" id="autoMeta"></div>
+
+      <section
+        class="hero photo-layer"
+        style="--photo-url: url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=80');"
+      >
+        <div class="row" style="justify-content: space-between; align-items: center">
+          <div>
+            <div class="brand" aria-label="SUUNTO brand">
+              <img
+                class="brand-logo"
+                src="https://res.suunto.cn/2025/4/16/67ff9e79e4b0e0ba4591a398.svg"
+                alt="SUUNTO"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+            <div style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted)">Summit Intelligence</div>
+            <h1 id="title"></h1>
+            <p class="sub" id="subtitle"></p>
+          </div>
+          <div id="statusBadge" class="status-badge"></div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section
+          class="panel photo-layer"
+          style="--photo-url: url('https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1400&q=80');"
+        >
+          <h2>基础运动数据</h2>
+          <p class="hint">高可信训练摘要</p>
+          <div class="metrics" id="metrics"></div>
+        </section>
+
+        <section
+          class="panel photo-layer"
+          style="--photo-url: url('https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=1400&q=80');"
+        >
+          <h2>运动决策辅助</h2>
+          <p class="hint">训练强度与恢复建议</p>
+          <div class="decision-grid">
+            <div class="box">
+              <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted)">下一次训练建议</div>
+              <div id="suggestedSession" style="font-weight: 700; margin: 8px 0 10px"></div>
+              <div id="decisionFacts" style="font-size: 14px; color: var(--text-muted); line-height: 1.7"></div>
+            </div>
+            <div class="box">
+              <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px">强度区间分布</div>
+              <div class="bars" id="bars"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section
+        class="panel photo-layer"
+        style="margin-top: 16px; --photo-url: url('https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1400&q=80');"
+      >
+        <h2>生理数据洞察</h2>
+        <p class="hint">恢复能力与压力平衡</p>
+        <div class="phys-grid">
+          <div class="metrics" id="physMetrics"></div>
+          <div class="box">
+            <div style="font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px">心率与HRV趋势</div>
+            <div class="legend">
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--ready)"></span>
+                <span>蓝色: 静息心率 (bpm)</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot" style="background: var(--recovery)"></span>
+                <span>绿色: HRV (ms)</span>
+              </div>
+            </div>
+            <div class="trend" id="trend"></div>
+            <div class="impact">
+              <div class="impact-title">变化影响</div>
+              <div class="impact-body" id="trendImpact"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="panel photo-layer"
+        style="margin-top: 16px; --photo-url: url('https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1400&q=80');"
+      >
+        <h2>探索任务卡</h2>
+        <p class="hint">面向户外执行的风险与补给提示</p>
+        <div class="tasks" id="tasks"></div>
+      </section>
+    </main>
+
+    <script>
+      const statusLabels = {
+        recovery: "恢复中",
+        ready: "可训练",
+        overload: "高负荷预警"
+      };
+
+      const statusColors = {
+        recovery: "var(--recovery)",
+        ready: "var(--ready)",
+        overload: "var(--overload)"
+      };
+
+      const timeLabels = {
+        today: "今日",
+        "7d": "7天",
+        "28d": "28天"
+      };
+
+      const base = {
+        recovery: {
+          title: "高海拔徒步恢复日",
+          subtitle: "恢复中 | 关注睡眠质量和低强度活动",
+          activity: { distance: 8.4, duration: 1.6, ascent: 412, pace: "11'20\"/km", cadence: 148, load: 56 },
+          decision: {
+            recoveryHours: 18,
+            risk: 28,
+            session: "40分钟低心率徒步 + 15分钟灵活性训练",
+            window: "明日 07:00 - 09:00",
+            zones: [46, 18, 6, 0]
+          },
+          phys: { rhr: 51, hrv: 69, sleep: 81, energy: 74, stress: 29, hr: [53, 52, 50, 51, 51], hrvLine: [64, 66, 70, 68, 69] },
+          notes: ["风速偏大，建议降低暴露脊线时间", "补水目标 600-800ml/小时", "可优先选择林线以下低强度路线"]
+        },
+        ready: {
+          title: "越野耐力训练窗口",
+          subtitle: "可训练 | 身体状态稳定，可安排中长距离",
+          activity: { distance: 14.7, duration: 2.1, ascent: 732, pace: "8'46\"/km", cadence: 162, load: 88 },
+          decision: {
+            recoveryHours: 7,
+            risk: 18,
+            session: "90分钟起伏越野跑，Z2为主，末段10分钟Z3",
+            window: "今日 17:30 - 19:30",
+            zones: [20, 62, 24, 7]
+          },
+          phys: { rhr: 49, hrv: 74, sleep: 87, energy: 83, stress: 22, hr: [50, 49, 49, 48, 49], hrvLine: [72, 73, 75, 76, 74] },
+          notes: ["气温适中，适合安排长时间有氧", "海拔爬升可控在 700-900m 区间", "建议补给节奏每 35 分钟一次"]
+        },
+        overload: {
+          title: "高负荷预警日",
+          subtitle: "高负荷预警 | 建议主动降载并延长恢复",
+          activity: { distance: 18.2, duration: 2.8, ascent: 1010, pace: "8'10\"/km", cadence: 166, load: 123 },
+          decision: {
+            recoveryHours: 30,
+            risk: 74,
+            session: "仅安排30分钟恢复步行，避免阈值强度",
+            window: "后天 08:00 以后",
+            zones: [16, 36, 27, 19]
+          },
+          phys: { rhr: 57, hrv: 51, sleep: 58, energy: 41, stress: 67, hr: [52, 54, 56, 57, 57], hrvLine: [61, 58, 54, 52, 51] },
+          notes: ["晨间静息心率抬升，建议减少训练刺激", "夜间恢复不足，优先保证睡眠时长", "若48小时内指标未回升，继续降低训练量"]
+        }
+      };
+
+      function scaled(baseValue, windowKey) {
+        if (windowKey === "today") return baseValue;
+        if (windowKey === "7d") return +(baseValue * 5.2).toFixed(1);
+        return +(baseValue * 14.5).toFixed(1);
+      }
+
+      function toHM(hoursFloat) {
+        const h = Math.floor(hoursFloat);
+        const m = Math.round((hoursFloat - h) * 60);
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      }
+
+      function formatMD(dateObj) {
+        const month = dateObj.getMonth() + 1;
+        const day = dateObj.getDate();
+        return `${month}月${day}日`;
+      }
+
+      function formatRange(startDate, endDate) {
+        if (formatMD(startDate) === formatMD(endDate)) {
+          return `${formatMD(startDate)} ${toHM(startDate.getHours() + startDate.getMinutes() / 60)}-${toHM(endDate.getHours() + endDate.getMinutes() / 60)}`;
+        }
+        return `${formatMD(startDate)} - ${formatMD(endDate)}`;
+      }
+
+      function pickAutoWindow(hoursSinceWorkout) {
+        if (hoursSinceWorkout <= 24) return "today";
+        if (hoursSinceWorkout <= 96) return "7d";
+        return "28d";
+      }
+
+      function calcReadinessScore(phys, load) {
+        const hrvPart = Math.min(100, Math.max(0, (phys.hrv - 45) * 2));
+        const loadPenalty = Math.min(35, Math.max(0, load - 80) * 0.5);
+        const score =
+          phys.sleep * 0.34 +
+          hrvPart * 0.22 +
+          phys.energy * 0.24 +
+          (100 - phys.stress) * 0.2 -
+          loadPenalty;
+        return Math.max(0, Math.min(100, Math.round(score)));
+      }
+
+      function decideStatus(readinessScore, restingHeartRate) {
+        if (readinessScore < 48 || restingHeartRate >= 56) return "overload";
+        if (readinessScore < 70) return "recovery";
+        return "ready";
+      }
+
+      function getAutoState() {
+        const now = new Date();
+        const hour = now.getHours();
+        const day = now.getDay();
+        const seed = now.getDate() + now.getMonth() * 3;
+        const hoursSinceWorkout = day === 1 ? 42 : day === 0 ? 68 : hour < 6 ? 30 : 14 + (seed % 10);
+        const window = pickAutoWindow(hoursSinceWorkout);
+
+        const probe = base.ready;
+        const load = scaled(probe.activity.load, window);
+        const readinessScore = calcReadinessScore(probe.phys, load);
+        const status = decideStatus(readinessScore, probe.phys.rhr + (hoursSinceWorkout > 36 ? 3 : 0));
+        return { window, status, hoursSinceWorkout, readinessScore, timestamp: now };
+      }
+
+      function renderAutoMeta(auto) {
+        const node = document.getElementById("autoMeta");
+        const h = String(auto.timestamp.getHours()).padStart(2, "0");
+        const m = String(auto.timestamp.getMinutes()).padStart(2, "0");
+        node.innerHTML =
+          `<div class="chip">自动统计周期: ${timeLabels[auto.window]}</div>` +
+          `<div class="chip">最近训练间隔: ${auto.hoursSinceWorkout} 小时</div>` +
+          `<div class="chip">恢复评分: ${auto.readinessScore}/100</div>` +
+          `<div class="chip">更新时间: ${h}:${m}</div>`;
+      }
+
+      function metric(label, value, unit = "") {
+        return `<article class="metric"><div class="k">${label}</div><div class="v">${value}${unit ? " <span style='font-size:14px;color:var(--text-muted)'>" + unit + "</span>" : ""}</div></article>`;
+      }
+
+      function buildTimeInfo(auto, durationHours) {
+        const end = new Date(auto.timestamp);
+        end.setHours(end.getHours() - auto.hoursSinceWorkout);
+        const start = new Date(end);
+        start.setMinutes(start.getMinutes() - Math.round(durationHours * 60));
+
+        if (auto.window === "today") {
+          return {
+            summary: `最近一次训练: ${formatRange(start, end)}`,
+            value: `${toHM(start.getHours() + start.getMinutes() / 60)}-${toHM(end.getHours() + end.getMinutes() / 60)}`
+          };
+        }
+
+        if (auto.window === "7d") {
+          const weekStart = new Date(auto.timestamp);
+          weekStart.setDate(weekStart.getDate() - 6);
+          weekStart.setHours(0, 0, 0, 0);
+          return {
+            summary: `统计区间: ${formatMD(weekStart)} - ${formatMD(auto.timestamp)}`,
+            value: `${formatMD(start)} ${toHM(start.getHours() + start.getMinutes() / 60)}`
+          };
+        }
+
+        const monthStart = new Date(auto.timestamp);
+        monthStart.setDate(monthStart.getDate() - 27);
+        monthStart.setHours(0, 0, 0, 0);
+        return {
+          summary: `统计区间: ${formatMD(monthStart)} - ${formatMD(auto.timestamp)}`,
+          value: `${formatMD(start)} ${toHM(start.getHours() + start.getMinutes() / 60)}`
+        };
+      }
+
+      function render() {
+        const auto = getAutoState();
+        renderAutoMeta(auto);
+        const data = base[auto.status];
+
+        document.getElementById("title").textContent = data.title;
+        document.getElementById("subtitle").textContent = data.subtitle;
+
+        const badge = document.getElementById("statusBadge");
+        badge.textContent = statusLabels[auto.status];
+        badge.style.color = statusColors[auto.status];
+
+        const m = data.activity;
+        const timeInfo = buildTimeInfo(auto, m.duration);
+        document.querySelector("section.panel .hint").textContent = `高可信训练摘要 | ${timeInfo.summary}`;
+        document.getElementById("metrics").innerHTML = [
+          metric("距离", scaled(m.distance, auto.window).toFixed(1), "km"),
+          metric("时长", scaled(m.duration, auto.window).toFixed(1), "h"),
+          metric("训练时间", timeInfo.value),
+          metric("爬升", Math.round(scaled(m.ascent, auto.window)), "m"),
+          metric("平均配速", m.pace),
+          metric("步频", m.cadence, "spm"),
+          metric("训练负荷", Math.round(scaled(m.load, auto.window)))
+        ].join("");
+
+        const d = data.decision;
+        document.getElementById("suggestedSession").textContent = d.session;
+        document.getElementById("decisionFacts").innerHTML =
+          `恢复剩余: ${d.recoveryHours} 小时<br>` +
+          `过载风险: ${d.risk}%<br>` +
+          `建议训练窗口: ${d.window}`;
+
+        const maxZone = Math.max(...d.zones, 1);
+        document.getElementById("bars").innerHTML = d.zones
+          .map((v, i) => {
+            const width = Math.round((v / maxZone) * 100);
+            return `<div class="bar-row"><div>Z${i + 1}</div><div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div><div>${v}m</div></div>`;
+          })
+          .join("");
+
+        const p = data.phys;
+        const sparkDays = ["D1", "D2", "D3", "D4", "D5", "D6", "D7"];
+        const hr7 = [p.rhr + 2, p.rhr + 1, p.rhr + 1, p.rhr, p.rhr, p.rhr - 1, p.rhr];
+        const hrv7 = [p.hrv - 5, p.hrv - 3, p.hrv - 2, p.hrv - 1, p.hrv, p.hrv + 1, p.hrv];
+        const sleep7 = [Math.max(45, p.sleep - 8), Math.max(48, p.sleep - 6), Math.max(52, p.sleep - 4), p.sleep - 2, p.sleep - 1, p.sleep, p.sleep];
+        const energy7 = [Math.max(20, p.energy - 10), Math.max(24, p.energy - 8), Math.max(28, p.energy - 5), p.energy - 3, p.energy - 1, p.energy, p.energy];
+        const stress7 = [Math.min(95, p.stress + 10), Math.min(90, p.stress + 8), Math.min(88, p.stress + 6), p.stress + 3, p.stress + 1, p.stress, p.stress];
+
+        function linePoints(values, w, h, pad) {
+          const min = Math.min(...values);
+          const max = Math.max(...values);
+          const span = Math.max(1, max - min);
+          return values
+            .map((v, i) => {
+              const x = pad + (i * (w - pad * 2)) / (values.length - 1);
+              const y = h - pad - ((v - min) / span) * (h - pad * 2);
+              return `${x},${y}`;
+            })
+            .join(" ");
+        }
+
+        function metricWithTrend(label, value, unit, values, color, secondValues, secondColor) {
+          const w = 220;
+          const h = 42;
+          const first = `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${linePoints(values, w, h, 4)}" />`;
+          const second = secondValues
+            ? `<polyline fill="none" stroke="${secondColor}" stroke-width="2.2" points="${linePoints(secondValues, w, h, 4)}" />`
+            : "";
+          return `
+            <article class="metric">
+              <div class="k">${label}</div>
+              <div class="v">${value}${unit ? ` <span style="font-size:14px;color:var(--text-muted)">${unit}</span>` : ""}</div>
+              <div class="metric-trend">
+              <svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${label} 7日趋势图">
+                <line class="spark-axis" x1="0" y1="${h - 1}" x2="${w}" y2="${h - 1}" />
+                ${first}
+                ${second}
+              </svg>
+              <div class="spark-labels">${sparkDays.map((d) => `<span>${d}</span>`).join("")}</div>
+              </div>
+            </article>
+          `;
+        }
+
+        document.getElementById("physMetrics").innerHTML = [
+          metricWithTrend("静息心率", p.rhr, "bpm", hr7, "var(--ready)"),
+          metricWithTrend("HRV", p.hrv, "ms", hrv7, "var(--recovery)"),
+          metricWithTrend("睡眠恢复", p.sleep, "/100", sleep7, "#9cc7ff"),
+          metricWithTrend("能量/压力", `${p.energy}/${p.stress}`, "", energy7, "#f6ba52", stress7, "#ff7f75")
+        ].join("");
+
+        const hrMin = Math.min(...p.hr), hrMax = Math.max(...p.hr);
+        const hrvMin = Math.min(...p.hrvLine), hrvMax = Math.max(...p.hrvLine);
+        const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+        document.getElementById("trend").innerHTML = days
+          .map((day, i) => {
+            const hrH = 28 + ((p.hr[i] - hrMin) / (Math.max(hrMax - hrMin, 1))) * 76;
+            const hrvH = 28 + ((p.hrvLine[i] - hrvMin) / (Math.max(hrvMax - hrvMin, 1))) * 76;
+            return `<div class="trend-item"><div class="col-wrap"><div class="col hr" style="height:${hrH}px"></div><div class="col hrv" style="height:${hrvH}px"></div></div><div style="font-size:11px;color:var(--text-muted)">${day}</div></div>`;
+          })
+          .join("");
+
+        const hrDelta = p.hr[p.hr.length - 1] - p.hr[0];
+        const hrvDelta = p.hrvLine[p.hrvLine.length - 1] - p.hrvLine[0];
+        let impactText = "";
+        if (hrDelta >= 2 && hrvDelta <= -3) {
+          impactText = "本周静息心率上升且HRV下降，提示恢复不足风险增加。建议未来24-48小时降低强度，优先补充睡眠与低强度有氧。";
+        } else if (hrDelta <= -1 && hrvDelta >= 2) {
+          impactText = "本周静息心率下降且HRV回升，说明恢复质量提升。可逐步增加训练刺激，但仍建议控制阈值时长。";
+        } else {
+          impactText = "本周心率与HRV整体平稳，当前恢复状态较稳定。可按计划训练，并持续观察晨间指标波动。";
+        }
+        document.getElementById("trendImpact").textContent = impactText;
+
+        const taskPhotos = [
+          "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1000&q=80",
+          "https://images.unsplash.com/photo-1464822759844-d150baec0134?auto=format&fit=crop&w=1000&q=80",
+          "https://images.unsplash.com/photo-1521295121783-8a321d551ad2?auto=format&fit=crop&w=1000&q=80"
+        ];
+        document.getElementById("tasks").innerHTML = data.notes
+          .map((n, i) => `<article class="task" style="--task-photo:url('${taskPhotos[i % taskPhotos.length]}')"><span>${n}</span></article>`)
+          .join("");
+      }
+
+      render();
+      setInterval(render, 60000);
+    </script>
+  </body>
+</html>
