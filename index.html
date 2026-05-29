@@ -13,7 +13,9 @@
         --line: rgba(255, 255, 255, 0.12);
         --text: #d5dfe2;
         --text-muted: #a4b5bb;
-        --accent: #f26a2c;
+        --accent: #4db3ff;
+        --accent-strong: #2d9dff;
+        --accent-soft: rgba(77, 179, 255, 0.18);
         --recovery: #57d4a6;
         --ready: #70d7ff;
         --overload: #ff6f61;
@@ -53,6 +55,10 @@
         color: var(--text-muted);
         padding: 8px 14px;
         font-size: 13px;
+      }
+
+      .chip strong {
+        color: var(--accent);
       }
 
       .hero,
@@ -101,6 +107,10 @@
         font-size: 12px;
         font-weight: 700;
         border: 1px solid currentColor;
+      }
+
+      .status-badge.core {
+        box-shadow: 0 0 0 1px var(--accent-soft), 0 0 16px rgba(77, 179, 255, 0.15);
       }
 
       .grid-2 {
@@ -169,6 +179,16 @@
         font-weight: 700;
       }
 
+      /* 仅基础运动数据模块的关键数值统一品牌蓝 */
+      #activityPanel .metric .v {
+        color: var(--ready);
+      }
+
+      .metric.core .v {
+        color: var(--accent);
+        text-shadow: 0 0 14px rgba(77, 179, 255, 0.2);
+      }
+
       .metric-trend {
         margin-top: 8px;
       }
@@ -218,7 +238,7 @@
 
       .bar-fill {
         height: 100%;
-        background: linear-gradient(90deg, #ff824a, var(--accent));
+        background: linear-gradient(90deg, var(--accent), var(--accent-strong));
       }
 
       .trend {
@@ -398,6 +418,7 @@
 
       <div class="grid-2">
         <section
+          id="activityPanel"
           class="panel photo-layer"
           style="--photo-url: url('https://images.unsplash.com/photo-1522163182402-834f871fd851?auto=format&fit=crop&w=1400&q=80');"
         >
@@ -598,14 +619,14 @@
         const h = String(auto.timestamp.getHours()).padStart(2, "0");
         const m = String(auto.timestamp.getMinutes()).padStart(2, "0");
         node.innerHTML =
-          `<div class="chip">自动统计周期: ${timeLabels[auto.window]}</div>` +
-          `<div class="chip">最近训练间隔: ${auto.hoursSinceWorkout} 小时</div>` +
-          `<div class="chip">恢复评分: ${auto.readinessScore}/100</div>` +
-          `<div class="chip">更新时间: ${h}:${m}</div>`;
+          `<div class="chip">自动统计周期: <strong>${timeLabels[auto.window]}</strong></div>` +
+          `<div class="chip">最近训练间隔: <strong>${auto.hoursSinceWorkout}</strong> 小时</div>` +
+          `<div class="chip">恢复评分: <strong>${auto.readinessScore}/100</strong></div>` +
+          `<div class="chip">更新时间: <strong>${h}:${m}</strong></div>`;
       }
 
-      function metric(label, value, unit = "") {
-        return `<article class="metric"><div class="k">${label}</div><div class="v">${value}${unit ? " <span style='font-size:14px;color:var(--text-muted)'>" + unit + "</span>" : ""}</div></article>`;
+      function metric(label, value, unit = "", core = false) {
+        return `<article class="metric${core ? " core" : ""}"><div class="k">${label}</div><div class="v">${value}${unit ? " <span style='font-size:14px;color:var(--text-muted)'>" + unit + "</span>" : ""}</div></article>`;
       }
 
       function buildTimeInfo(auto, durationHours) {
@@ -650,26 +671,27 @@
 
         const badge = document.getElementById("statusBadge");
         badge.textContent = statusLabels[auto.status];
+        badge.classList.add("core");
         badge.style.color = statusColors[auto.status];
 
         const m = data.activity;
         const timeInfo = buildTimeInfo(auto, m.duration);
         document.querySelector("section.panel .hint").textContent = `高可信训练摘要 | ${timeInfo.summary}`;
         document.getElementById("metrics").innerHTML = [
-          metric("距离", scaled(m.distance, auto.window).toFixed(1), "km"),
+          metric("距离", scaled(m.distance, auto.window).toFixed(1), "km", true),
           metric("时长", scaled(m.duration, auto.window).toFixed(1), "h"),
           metric("训练时间", timeInfo.value),
           metric("爬升", Math.round(scaled(m.ascent, auto.window)), "m"),
-          metric("平均配速", m.pace),
+          metric("平均配速", m.pace, "", true),
           metric("步频", m.cadence, "spm"),
-          metric("训练负荷", Math.round(scaled(m.load, auto.window)))
+          metric("训练负荷", Math.round(scaled(m.load, auto.window)), "", true)
         ].join("");
 
         const d = data.decision;
         document.getElementById("suggestedSession").textContent = d.session;
         document.getElementById("decisionFacts").innerHTML =
-          `恢复剩余: ${d.recoveryHours} 小时<br>` +
-          `过载风险: ${d.risk}%<br>` +
+          `恢复剩余: <span style="color:var(--accent);font-weight:700">${d.recoveryHours}</span> 小时<br>` +
+          `过载风险: <span style="color:var(--accent);font-weight:700">${d.risk}%</span><br>` +
           `建议训练窗口: ${d.window}`;
 
         const maxZone = Math.max(...d.zones, 1);
